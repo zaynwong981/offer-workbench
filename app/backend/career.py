@@ -12,7 +12,7 @@ import sqlite3
 from urllib.parse import urlsplit
 import uuid
 from .schedule import validate_event, conflicts
-from . import workflow, assistant
+from . import workflow, assistant, journey, notification
 from .preference_options import CATALOG, RECRUITMENT_TYPES
 
 
@@ -281,6 +281,7 @@ class CareerStore:
             """)
             workflow.setup(db)
             assistant.setup(db)
+            journey.setup(db)
 
     @contextmanager
     def _db(self):
@@ -325,13 +326,17 @@ class CareerStore:
         stats["due"] = sum(bool(job.get("nextDate")) and job["nextDate"] <= today and job["status"] not in ("rejected", "archived") for job in jobs)
         events = [json.loads(row[0]) for row in db.execute("SELECT data FROM events ORDER BY id")]
         return {"preferences": self._preferences(db), "jobs": jobs, "stats": stats, "statuses": STATUSES,
-                "events": events, "conflicts": conflicts(events), "preferenceOptions": CATALOG, **workflow.extra_state(db)}
+                "events": events, "conflicts": conflicts(events), "preferenceOptions": CATALOG, **workflow.extra_state(db), **journey.data(db)}
 
     def dispatch(self, route, payload, resume_state):
         if not isinstance(payload, dict):
             raise ValueError("请求格式不正确。")
         action = route.removeprefix("/api/career/")
         with self._db() as db:
+            if action == "notification-extract":
+                return notification.extract(payload.get("text"))
+            if action in ("progress-save", "progress-delete", "asset-save", "asset-delete", "checklist-save", "checklist-delete"):
+                return journey.dispatch(self, db, action, payload, resume_state)
             if action in ("assist-state", "material-save", "material-delete", "draft-delete", "jd-insights"):
                 return assistant.dispatch(self,db,action,payload,resume_state)
             if action in ("view", "decision", "preparation", "plan-save", "plan-delete", "artifact", "submission-confirm"):
@@ -368,12 +373,12 @@ class CareerStore:
                 return self._state(db, resume_state=resume_state)
             if action == "backup":
                 state = self._state(db, full_history=True, resume_state=resume_state)
-                return {"schemaVersion": 4, "kind": "career-studio", "exportedAt": _now(),
-                        "preferences": state["preferences"], "jobs": state["jobs"], "events": state["events"], **workflow.extra_state(db, full=True), **assistant.data(db)}
+                return {"schemaVersion": 5, "kind": "career-studio", "exportedAt": _now(),
+                        "preferences": state["preferences"], "jobs": state["jobs"], "events": state["events"], **workflow.extra_state(db, full=True), **assistant.data(db), **journey.data(db)}
             if action == "import":
                 db.execute("BEGIN IMMEDIATE")  # Serialize import with AI budget/dispatch intent.
                 backup = payload.get("backup")
-                if not isinstance(backup, dict) or backup.get("schemaVersion") not in (1, 2, 3, 4) or backup.get("kind") != "career-studio":
+                if not isinstance(backup, dict) or backup.get("schemaVersion") not in (1, 2, 3, 4, 5) or backup.get("kind") != "career-studio":
                     raise ValueError("请选择求职工作台导出的备份。")
                 prefs = validate_preferences(backup.get("preferences"))
                 raw_jobs = backup.get("jobs")
@@ -419,6 +424,7 @@ class CareerStore:
                     events.append(event)
                 extras = workflow.validate_extra_backup(backup, seen)
                 ai_values = assistant.validate_backup(backup)
+                journey_values = journey.validate_backup(backup, seen)
                 if any(d.get("status")=="running" for d in assistant.rows(db,"ai_drafts")):
                     raise ValueError("AI正在生成，请等结束后再导入备份。")
                 # Validation finishes before any deletion; all replacements commit
@@ -436,6 +442,7 @@ class CareerStore:
                     db.execute("INSERT INTO events VALUES (?, ?, ?)", (event["id"], event["jobId"] or None, json.dumps(event, ensure_ascii=False)))
                 workflow.restore_extra(db, extras)
                 assistant.restore(db,ai_values)
+                journey.restore(db,journey_values)
                 return {"imported": len(imported), **self._state(db, resume_state=resume_state)}
             if action == "preferences":
                 prefs = validate_preferences(payload.get("preferences"))
@@ -491,6 +498,8 @@ class CareerStore:
                 changes = validate_job({key: payload[key] for key in TRACKING_FIELDS if key in payload}, partial=True)
                 if changes.get("status") == "applied" and job.get("status") != "applied":
                     raise ValueError("请在岗位准备区确认实际提交，并选择当时使用的PDF，投递记录才有对应版本。")
+                if changes.get("status") and changes["status"] != job.get("status"):
+                    journey.record_status(db, job['id'], changes['status'])
                 job.update(changes)
                 if "resumeId" in changes or not old:
                     self._validate_resume(job.get("resumeId"), resume_state)
@@ -505,6 +514,9 @@ class CareerStore:
                 if action == "delete":
                     if db.execute("SELECT 1 FROM submissions WHERE job_id=?",(job_id,)).fetchone():
                         raise ValueError("这个机会有投递留档，请改为归档，保留当时提交的简历。")
+                    for table in ("progress_entries", "job_materials"):
+                        for item in journey.data(db)[table]:
+                            if item['jobId']==job_id: db.execute('DELETE FROM '+table+' WHERE id=?',(item['id'],))
                     db.execute("DELETE FROM jobs WHERE id = ?", (job_id,))
                     return {"deleted": job_id}
                 changes = validate_job({key: payload[key] for key in TRACKING_FIELDS if key in payload}, partial=True)
@@ -519,6 +531,8 @@ class CareerStore:
                     detail.append("导出岗位专属 PDF（未自动投递）")
                 if changes.get("status") == "applied" and job.get("status") != "applied":
                     raise ValueError("请在岗位准备区确认实际提交，并选择当时使用的PDF，投递记录才有对应版本。")
+                if "status" in changes and changes["status"] != job["status"]:
+                    journey.record_status(db, job_id, changes["status"])
                 job.update(changes)
                 job.pop("history", None)
                 job.pop("historyTotal", None)

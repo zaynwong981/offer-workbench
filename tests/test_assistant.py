@@ -198,7 +198,7 @@ class AssistantTests(unittest.TestCase):
             assistant.generate(self.store,{'id':self.preview(task='test')['id'],'confirmed':True})
             self.assertEqual(remote.call_count,1)
     def test_backup_v4_legacy_and_corruption_atomic_no_secrets(self):
-        self.material();d=self.preview();backup=self.call('backup');self.assertEqual(backup['schemaVersion'],4)
+        self.material();d=self.preview();backup=self.call('backup');self.assertEqual(backup['schemaVersion'],5)
         self.assertNotIn('synthetic-secret',json.dumps(backup));self.call('import',backup=backup)
         restored=self.call('assist-state');self.assertEqual(restored['aiDrafts'][0]['status'],'imported')
         bad=copy.deepcopy(backup);bad['materials'][0]['verification']='invalid'

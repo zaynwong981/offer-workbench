@@ -29,8 +29,12 @@ def create_demo(destination):
     def call(action,**payload):return store.dispatch('/api/career/'+action,payload,state)
     job1=call('upsert',job=dict(title='产品经理（SaaS）', company='示例云软件（虚构）',city='深圳',salary='20–30K·13薪',url='https://jobs.example.com/saas',description='虚构岗位详情：负责 SaaS 产品需求梳理、原型设计和项目验收，了解金融业务。'))['job']
     job2=call('upsert',job=dict(title='AI 应用产品经理',company='示例智能（虚构）',city='广州',salary='22–32K',description='虚构岗位详情：关注 Agent 应用、模型评估及用户反馈，要求提供可验证项目。'))['job']
-    for title,kind,start,end,job in [('SaaS 产品二面','interview','2026-11-25T14:00+08:00','2026-11-25T15:00+08:00',job1),('AI 产品笔试','test','2026-11-25T14:30+08:00','2026-11-25T16:00+08:00',job2),('作品集提交截止','deadline','2026-11-25T14:45+08:00','',job2)]:
+    for title,kind,start,end,job in [('SaaS 产品二面','interview','2026-12-03T14:00+08:00','2026-12-03T15:00+08:00',job1),('AI 产品笔试','test','2026-12-03T14:30+08:00','2026-12-03T16:00+08:00',job2),('作品集提交截止','deadline','2026-12-03T14:45+08:00','',job2)]:
         call('event-save',event=dict(title=title,kind=kind,start=start,end=end,jobId=job['id'],notes='纯虚构演示，不代表真实招聘或本人履历。'))
+    asset=call('asset-save',item=dict(title='团队知识助手（虚构项目）',summary='整理常见问题，设计答案来源展示与人工确认流程。',evidence='虚构验收记录与界面方案，仅供体验。',version='案例-v1.pdf',url='https://example.com/portfolio/v1'))['item']
+    call('checklist-save',item=dict(jobId=job1['id'],assetId=asset['id'],title='产品案例说明',version='案例-v1.pdf',url=asset['url'],status='ready',notes='突出需求取舍与验收过程。'))
+    call('checklist-save',item=dict(jobId=job2['id'],title='模型评估案例',status='todo',notes='补充评估口径、异常样本与本人职责。'))
+    call('progress-save',item=dict(jobId=job1['id'],stage='interview',label='二面邀请',occurredAt='2026-11-20',channel='邮件',notes='虚构通知：具体安排请在日历中查看。'))
     return destination
 
 if __name__=='__main__':
