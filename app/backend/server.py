@@ -111,6 +111,9 @@ def validate_state(state):
             raise ValueError("正文字号需在 9 至 12 pt 之间。")
         if version.get("kind", "master") not in ("master", "job") or not isinstance(version.get("archived", False), bool):
             raise ValueError("简历分类或归档状态无效。")
+        text(version.get("category", ""), 80)
+        if not isinstance(version.get("pinned", False), bool):
+            raise ValueError("简历置顶状态无效。")
         if not 9 <= float(version.get("minFontSize", 9)) <= float(version["fontSize"]):
             raise ValueError("最低字号应在9pt与正文字号之间。")
         bullets(version["summary"])
@@ -540,7 +543,7 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 previous = copy.deepcopy(state)
                 tailored = copy.deepcopy(version)
-                tailored.update({"id": str(uuid.uuid4()), "name": (job["company"] + " · " + job["title"])[:200], "target": job["title"][:200], "tailoredFor": job["id"], "sourceVersionId": version["id"], "kind":"job", "archived":False})
+                tailored.update({"id": str(uuid.uuid4()), "name": (job["company"] + " · " + job["title"])[:200], "target": job["title"][:200], "tailoredFor": job["id"], "sourceVersionId": version["id"], "kind":"job", "archived":False, "category":"", "pinned":False})
                 state["versions"].append(tailored)
                 validate_state(state)
                 commit_resume(self.server.state_path, state, previous)

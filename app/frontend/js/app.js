@@ -239,11 +239,56 @@ function titleField(path) {
   return `<label class="section-title-label">栏目名称<input aria-label="栏目名称" class="section-title-input" data-path="${attrPath(path)}" value="${escapeHtml(pathValue(path))}"></label>`;
 }
 
+function versionCategory(v) {
+  return v.archived ? "已归档" : v.category || ((v.kind || (v.tailoredFor ? "job" : "master")) === "job" ? "岗位草稿" : "方向母版");
+}
+function folderPreferences() {
+  try { const value=JSON.parse(localStorage.getItem("offer-workbench-folders")||"{}"); return value && typeof value==="object" && !Array.isArray(value)?value:{}; } catch { return {}; }
+}
 function renderNav() {
   $("#common-nav").classList.toggle("active", commonView);
-  const query=($("#version-search")?.value||"").toLowerCase(),filter=$("#version-filter")?.value||"active";
-  const shown=state.versions.filter(v=>v.name.toLowerCase().includes(query)&&(filter==="all"||filter==="archived"?filter==="all"||v.archived:!v.archived&&(filter==="active"||(v.kind||(v.tailoredFor?"job":"master"))===filter)));
-  $("#versions").innerHTML = shown.map(v => `<button class="nav-item version ${!commonView && v.id === activeId ? "active" : ""}" title="${escapeHtml(v.name)}" data-id="${escapeHtml(v.id)}">${escapeHtml(v.name)}</button>`).join("");
+  const nav=$("#versions"), scroll=nav.scrollTop, preferences=folderPreferences(), folded=Object.assign(Object.create(null),preferences);
+  const groups=new Map();
+  for(const v of state.versions){
+    const key=v.pinned&&!v.archived?"置顶":versionCategory(v);
+    if(!groups.has(key))groups.set(key,[]);
+    groups.get(key).push(v);
+  }
+  const keys=[...groups.keys()].sort((a,b)=>a==="置顶"?-1:b==="置顶"?1:a==="已归档"?1:b==="已归档"?-1:0);
+  nav.innerHTML=keys.map((key,i)=>`<section class="resume-folder ${folded[key]?'is-folded':''}">
+    <button class="folder-toggle" data-folder="${escapeHtml(key)}" aria-expanded="${!folded[key]}" aria-controls="resume-folder-${i}" title="${escapeHtml(key)}"><span class="folder-chevron" aria-hidden="true">›</span><span class="folder-name">${escapeHtml(key)}</span><span class="folder-count">${groups.get(key).length}</span></button>
+    <div class="folder-items" id="resume-folder-${i}">${groups.get(key).map(v=>`<div class="version-row"><button class="nav-item version ${!commonView&&v.id===activeId?'active':''}" ${!commonView&&v.id===activeId?'aria-current="page"':''} title="${escapeHtml(v.name)}" data-id="${escapeHtml(v.id)}">${escapeHtml(v.name)}</button><button class="version-more" data-manage="${escapeHtml(v.id)}" title="管理：${escapeHtml(v.name)}" aria-label="管理：${escapeHtml(v.name)}">···</button></div>`).join('')}</div></section>`).join('');
+  nav.scrollTop=scroll;
+}
+function updateVersionDirectory(id, category, pinned) {
+  if(!readyToEdit())return false;
+  const v=state.versions.find(v=>v.id===id);
+  if(!v)return false;
+  category=category.trim();
+  if(category.length>80){toast("分类名称请控制在80字以内。");return false;}
+  // Reserved groups describe the existing use/archive fields; custom groups do not change use.
+  if(category==="置顶"){toast("“置顶”用于显示常用简历，请换一个分类名称。");return false;}
+  v.archived=category==="已归档";
+  if(category==="方向母版"||category==="岗位草稿")v.kind=category==="岗位草稿"?"job":"master";
+  v.category=["方向母版","岗位草稿","已归档"].includes(category)?"":category;
+  v.pinned=!!pinned&&!v.archived;
+  changed();renderEditor();return true;
+}
+function manageVersion(id) {
+  if(!readyToEdit())return;
+  const v=state.versions.find(v=>v.id===id);if(!v)return;
+  const d=document.createElement("dialog");d.className="version-manager";d.setAttribute("aria-labelledby","version-manager-title");
+  const categories=[...new Set(["方向母版","岗位草稿",...state.versions.map(versionCategory).filter(x=>x!=="已归档"),"已归档"])];
+  d.innerHTML=`<form><h2 id="version-manager-title">管理简历</h2><p class="version-manager-name">${escapeHtml(v.name)}</p><label>分类<select name="category">${categories.map((c,i)=>`<option value="${i}" ${c===versionCategory(v)?'selected':''}>${escapeHtml(c)}</option>`).join('')}<option value="__new__">＋ 新建分类</option></select></label><label data-new-category hidden>新分类名称<input name="newCategory" maxlength="80" placeholder="例如：AI产品经理"></label><label class="version-pin"><input type="checkbox" name="pinned" ${v.pinned&&!v.archived?'checked':''}>置顶，方便下次找到</label><p class="hint">分类不写入PDF。归档后不参与批量导出，仍可在目录中查看。</p><div class="version-manager-actions"><button type="button" class="muted-button danger" data-delete>删除简历</button><button type="button" class="secondary" data-cancel>取消</button><button type="submit" class="primary">保存</button></div></form>`;
+  document.body.append(d);
+  const f=d.querySelector('form');
+  const update=()=>{const fresh=f.elements.category.value==="__new__";d.querySelector('[data-new-category]').hidden=!fresh;f.elements.newCategory.required=fresh;f.elements.pinned.disabled=categories[Number(f.elements.category.value)]==="已归档";if(f.elements.pinned.disabled)f.elements.pinned.checked=false;};
+  f.elements.category.onchange=()=>{update();if(f.elements.category.value==="__new__")f.elements.newCategory.focus();};update();
+  d.querySelector('[data-cancel]').onclick=()=>d.close();
+  d.querySelector('[data-delete]').onclick=()=>{d.close();deleteVersion(id);};
+  f.onsubmit=e=>{e.preventDefault();const c=f.elements.category.value==="__new__"?f.elements.newCategory.value.trim():categories[Number(f.elements.category.value)];if(!c){f.elements.newCategory.focus();return;}if(updateVersionDirectory(id,c,f.elements.pinned.checked))d.close();};
+  d.addEventListener('close',()=>{d.remove();$("#versions").querySelector(`[data-manage="${CSS.escape(id)}"]`)?.focus();},{once:true});
+  d.showModal();window.StudioUI?.sync();
 }
 
 function renderEditor() {
@@ -302,7 +347,7 @@ function renderEditor() {
       <div class="card"><div class="card-header">${titleField([...path, "workTitle"])}</div>${entryEditors([...path, "experience"])}<button class="add-button" data-action="add-experience" data-list="${attrPath([...path, "experience"])}">＋ 添加工作／项目经历</button></div>`;
     $("#open-assistant").onclick = async () => { if(!await save())return;await AssistantUI.open({api:WorkbenchAI.api,esc:escapeHtml,resumes:state,toast,confirm:WorkbenchAI.confirm}); };
     $("#duplicate").onclick = duplicateVersion;
-    $("#delete-version").onclick = deleteVersion;
+    $("#delete-version").onclick = () => deleteVersion();
   }
   document.querySelectorAll("textarea").forEach(autoHeight);
 }
@@ -402,7 +447,7 @@ async function duplicateVersion() {
   copy.name = name.trim();
   delete copy.tailoredFor;
   delete copy.sourceVersionId;
-  copy.kind="master";copy.archived=false;
+  copy.kind="master";copy.archived=false;copy.pinned=false;
   state.versions.push(copy);
   activeId = copy.id;
   commonView = false;
@@ -411,14 +456,17 @@ async function duplicateVersion() {
   renderEditor();
 }
 
-async function deleteVersion() {
+async function deleteVersion(id = activeId) {
   if (!readyToEdit()) return;
+  const target=state.versions.find(v=>v.id===id);if(!target)return;
   if (state.versions.length === 1) return toast("请至少保留一份简历");
-  if (!(await ask("删除简历版本", "删除「" + activeVersion().name + "」？历史恢复副本仍保存在本机。"))) return;
-  state.versions = state.versions.filter(v => v.id !== activeId);
-  activeId = state.versions[0].id;
+  if (!(await ask("删除简历版本", "删除「" + target.name + "」？这份简历将从目录移除，既有投递留档不受影响。需要时可从删除前的备份恢复。"))) return;
+  if (!readyToEdit() || state.versions.length <= 1) return;
+  state.versions = state.versions.filter(v => v.id !== id);
+  if(activeId===id)activeId=state.versions[0].id;
   changed();
   renderEditor();
+  refreshPreview();
 }
 
 async function changePhoto(event) {
@@ -487,6 +535,10 @@ $("#editor").addEventListener("click", async event => {
 
 $("#versions").onclick = event => {
   if (!readyToEdit()) return;
+  const folder=event.target.closest("[data-folder]");
+  if(folder?.dataset.folder){const values=folderPreferences();Object.defineProperty(values,folder.dataset.folder,{value:!(Object.hasOwn(values,folder.dataset.folder)&&values[folder.dataset.folder]),enumerable:true,configurable:true,writable:true});try{localStorage.setItem("offer-workbench-folders",JSON.stringify(values));}catch{} renderNav();$("#versions").querySelector(`[data-folder="${CSS.escape(folder.dataset.folder)}"]`)?.focus();return;}
+  const manager=event.target.closest("[data-manage]");
+  if(manager?.dataset.manage){manageVersion(manager.dataset.manage);return;}
   const button = event.target.closest("[data-id]");
   if (!button) return;
   activeId = button.dataset.id;
@@ -606,8 +658,6 @@ async function start() {
   }
 }
 lockEditor(true);
-if($("#version-search")) $("#version-search").oninput=renderNav;
-if($("#version-filter")) $("#version-filter").onchange=renderNav;
 $("#editor").addEventListener('click',async event=>{
  const b=event.target.closest('[data-ai-path]');if(!b||!window.WorkbenchAI||!readyToEdit())return;
  const path=JSON.parse(b.dataset.aiPath);if(!await save())return;
