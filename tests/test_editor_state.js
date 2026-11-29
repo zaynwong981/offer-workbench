@@ -151,6 +151,39 @@ async function test(name, run) {
     assert.equal(new URL(e.location.href).searchParams.get('version'), 'current');
   });
 
+  await test('directory grouping preserves legacy use and persists custom category and pin', async () => {
+    const e=environment();await e.run('start()');
+    assert.equal(e.run('versionCategory(activeVersion())'),'方向母版');
+    e.run('updateVersionDirectory(activeId,"AI应用",true)');
+    assert.equal(await e.run('save()'),true);
+    const saved=e.requests.findLast(r=>r.url==='/api/save').payload.state.versions[0];
+    assert.equal(saved.category,'AI应用');assert.equal(saved.pinned,true);
+    e.run('updateVersionDirectory(activeId,"已归档",true)');
+    assert.equal(e.run('activeVersion().archived'),true);assert.equal(e.run('activeVersion().pinned'),false);
+    e.run('updateVersionDirectory(activeId,"岗位草稿",false)');
+    assert.equal(e.run('activeVersion().kind'),'job');assert.equal(e.run('activeVersion().archived'),false);
+  });
+  await test('directory delete captures chosen version, cancellation and last-version guard', async () => {
+    const e=environment();await e.run('start()');
+    e.run("state.versions.push({...structuredClone(activeVersion()),id:'other',name:'另一份'});ask=async()=>null");
+    await e.run("deleteVersion('other')");assert.equal(e.run('state.versions.length'),2);
+    e.run('ask=async()=>true');await e.run("deleteVersion('other')");
+    assert.equal(e.run('activeId'),'current');assert.equal(e.run('state.versions.length'),1);
+    await e.run("deleteVersion('current')");assert.equal(e.run('state.versions.length'),1);
+    e.run("state.versions.push({...structuredClone(activeVersion()),id:'other'});ask=async()=>{activeId='other';return true}");
+    await e.run("deleteVersion('current')");assert.equal(e.run('activeId'),'other');
+    assert.equal(e.run('state.versions[0].id'),'other');
+  });
+  await test('copies do not inherit pin and invalid directory edits do not change state', async () => {
+    const e=environment();await e.run('start()');
+    e.run("updateVersionDirectory(activeId,'AI应用',true);ask=async()=> '副本'");await e.run('duplicateVersion()');
+    assert.equal(e.run('activeVersion().pinned'),false);assert.equal(e.run('activeVersion().category'),'AI应用');
+    const before=e.run('JSON.stringify(state)');e.run("updateVersionDirectory(activeId,'字'.repeat(81),true)");
+    assert.equal(e.run('JSON.stringify(state)'),before);
+    e.run('recoveryPending=true');e.run("updateVersionDirectory(activeId,'不应修改',true)");await e.run('deleteVersion()');
+    assert.equal(e.run('JSON.stringify(state)'),before);
+  });
+
   await test('copy limit is checked before creating unsavable state', async () => {
     const e = environment();await e.run('start()');
     e.run("state.versions = Array.from({length:500},(_,i)=>({...structuredClone(initial.versions[0]),id:'v'+i})); activeId='v0'; ask=async()=> '多余副本'");

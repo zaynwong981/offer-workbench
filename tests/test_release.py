@@ -11,6 +11,9 @@ class ReleaseTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d);source=create_demo(root/'demo')
             with self.assertRaises(FileExistsError):create_demo(source)
+            resume=source/'resumes.json'
+            content=json.loads(resume.read_text(encoding='utf-8'));content['versions'][0].update(category='AI应用',pinned=True)
+            resume.write_text(json.dumps(content,ensure_ascii=False),encoding='utf-8')
             config=root/'config.json';config.write_text('{"exportDir":"./exports"}')
             snap=snapshot(source,root/'backup',config)
             result=restore(snap,root/'restore')

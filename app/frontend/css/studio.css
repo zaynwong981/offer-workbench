@@ -128,3 +128,25 @@ body.rail-collapsed{--rail-width:68px}
 @media(prefers-reduced-motion:reduce){.support-star svg{animation:none}}
 @media(max-width:600px){.support-note{flex-wrap:wrap;gap:12px;padding:16px}.support-note p{flex-basis:calc(100% - 48px)}.support-link{margin-left:48px;min-height:44px}}
 @media print{.support-note{display:none}}
+
+/* Resume directories: compact rows, explicit actions, no native dropdowns. */
+.sidebar #versions{display:block;overflow:auto;min-height:60px;padding:2px 0}
+.resume-folder{margin-bottom:8px;min-width:0}
+.folder-toggle{display:flex;align-items:center;gap:7px;width:100%;min-height:32px;padding:6px 8px;border:0;background:transparent;color:#53647d;font-size:12px;text-align:left}
+.folder-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.folder-count{font-size:11px;color:#7c8da5}
+.folder-chevron{font-size:19px;line-height:1;transform:rotate(90deg)}
+.is-folded .folder-chevron{transform:none}.is-folded .folder-items{display:none}
+.version-row{display:flex;align-items:center;min-width:0;border-radius:8px;margin:2px 0}
+.version-row:has(.active){background:#e8f0ff}
+.sidebar #versions .version{flex:1;min-width:0;width:auto;max-width:none;margin:0;padding:9px 6px;font-size:13px;gap:8px;border-radius:8px;background:transparent}
+.sidebar #versions .version .nav-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.sidebar #versions .version .nav-icon{width:17px;height:17px;flex:0 0 17px}
+.version-more{flex:0 0 30px;padding:4px;min-height:32px;border:0;background:transparent;color:#60718b;font-size:18px;line-height:1;border-radius:6px}
+.version-more:hover,.folder-toggle:hover{background:#dfeaff;color:#245bcc}
+.version-manager{width:min(460px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;border:1px solid #d6e1f1;border-radius:16px;padding:24px;background:#fff;box-shadow:0 20px 70px #18325630;color:#172c49}
+.version-manager::backdrop{background:#142a4844;backdrop-filter:blur(6px)}
+.version-manager form{display:grid;gap:16px}.version-manager h2{margin:0;font-size:20px}.version-manager-name{margin:0;overflow-wrap:anywhere;color:#53647d}.version-manager label{display:grid;gap:8px}.version-manager [hidden]{display:none}
+.version-manager .version-pin{display:flex;align-items:center;gap:8px}.version-pin input{width:auto}.version-manager .hint{margin:0;font-size:13px;line-height:1.6}.version-manager-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.version-manager-actions [data-delete]{margin-right:auto;color:#b33c42}
+@media(min-width:781px){body.rail-collapsed .folder-toggle,body.rail-collapsed .version-more{display:none}body.rail-collapsed .folder-items{display:block}body.rail-collapsed .resume-folder{margin:0}body.rail-collapsed .sidebar #versions .version{flex:none;width:46px;justify-content:center;padding:12px 0}}
+@media(max-width:780px){.sidebar #versions{max-height:240px}.sidebar #versions .version{min-height:44px}.version-more{min-height:44px;flex-basis:36px}}

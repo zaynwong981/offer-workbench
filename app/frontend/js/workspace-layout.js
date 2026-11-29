@@ -44,9 +44,9 @@
   decorate(rail.querySelector('#restore') || rail.querySelector('#import'),'upload');
   decorate(rail.querySelector('#export-all'),'download');
   const versionNav = rail.querySelector('#versions');
-  const decorateVersions = () => versionNav?.querySelectorAll('button').forEach(b=>decorate(b,'file'));
+  const decorateVersions = () => versionNav?.querySelectorAll('button.version').forEach(b=>decorate(b,'file'));
   decorateVersions();
-  if(versionNav) new MutationObserver(decorateVersions).observe(versionNav,{childList:true});
+  if(versionNav) new MutationObserver(decorateVersions).observe(versionNav,{childList:true,subtree:true});
   const toggle=document.createElement('button');toggle.type='button';toggle.className='rail-toggle';
   toggle.innerHTML=icon('collapse')+'<span class="nav-label">收起菜单</span>';
   toggle.setAttribute('aria-controls',resume?'resume-navigation':'career-navigation');

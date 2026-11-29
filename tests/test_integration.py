@@ -80,6 +80,24 @@ class HTTPIntegrationTests(unittest.TestCase):
         self.assertEqual(status, 200, result)
         return result
 
+    def test_directory_roundtrip_invalid_save_and_legacy_compatibility(self):
+        state = self.request('GET', '/api/state')[1]
+        legacy = copy.deepcopy(state)
+        state['versions'][0].update(category='AI应用', pinned=True)
+        self.post('/api/save', {'state':state, 'revision':state['revision']})
+        saved = self.request('GET', '/api/state')[1]
+        self.assertEqual(saved['versions'][0]['category'], 'AI应用')
+        self.assertTrue(saved['versions'][0]['pinned'])
+        for field, value in [('pinned', 'true'), ('category', '字'*81), ('category', 123)]:
+            invalid = copy.deepcopy(saved); invalid['versions'][0][field] = value
+            status, _ = self.request('POST', '/api/save', {'state':invalid, 'revision':saved['revision']})
+            self.assertEqual(status, 400)
+            self.assertEqual(self.request('GET', '/api/state')[1], saved)
+        self.post('/api/save', {'state':legacy, 'revision':saved['revision']})
+        restored = self.request('GET', '/api/state')[1]
+        self.assertNotIn('category', restored['versions'][0])
+        self.assertNotIn('pinned', restored['versions'][0])
+
     def test_exploration_read_is_local_and_missing_version_is_actionable(self):
         status, result = self.request('GET', '/api/ai/exploration?versionId=saas')
         self.assertEqual(status, 200)
@@ -137,6 +155,9 @@ class HTTPIntegrationTests(unittest.TestCase):
         self.assertEqual(self.request("GET", "/docs/config.local.json")[0], 404)
 
     def test_tailor_is_idempotent_and_export_does_not_mark_applied(self):
+        original_state = self.request('GET', '/api/state')[1]
+        next(v for v in original_state['versions'] if v['id']=='ai').update(category='收藏方向',pinned=True)
+        self.post('/api/save', {'state':original_state,'revision':original_state['revision']})
         job = self.post("/api/career/upsert", {"job": {"title": "AI 产品经理", "company": "测试公司", "description": "Agent 产品设计"}})["job"]
         payload = {"jobId": job["id"], "versionId": "ai"}
         first = self.post("/api/career/tailor", payload)
@@ -146,6 +167,8 @@ class HTTPIntegrationTests(unittest.TestCase):
         self.assertEqual(len(state["versions"]), len(self.state["versions"]) + 1)
         tailored = next(v for v in state["versions"] if v["id"] == first["versionId"])
         original = next(v for v in self.state["versions"] if v["id"] == "ai")
+        self.assertEqual(tailored['category'], '')
+        self.assertFalse(tailored['pinned'])
         self.assertEqual(tailored["summary"], original["summary"])
         self.assertEqual(tailored["experience"], original["experience"])
         exported = self.post("/api/career/export", {**payload, "versionId": first["versionId"]})
