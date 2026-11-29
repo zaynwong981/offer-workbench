@@ -136,6 +136,9 @@ def validate_extra_backup(backup, job_ids):
         for key in ('submittedAt','recordedAt'): s[key]=timestamp(raw.get(key))
         a=by_id.get(s['artifactId'])
         if not s['id'] or s['id'] in seen or not a or a['jobId']!=s['jobId'] or s['channel'] not in CHANNELS: raise ValueError('投递记录编号、渠道或PDF关联不正确。')
+        if 'materialsSnapshot' in raw:
+            from .journey import validate_snapshot
+            s['materialsSnapshot']=validate_snapshot(raw['materialsSnapshot'],s['jobId'])
         seen.add(s['id']);clean_subs.append(s)
     return plans,clean_arts,clean_subs
 
@@ -160,6 +163,7 @@ def dispatch(store,db,action,payload,state):
         if not row: raise ValueError('未找到这份PDF留档，请确认备份是否完整恢复。')
         return json.loads(row[0])
     if action=='submission-confirm':
+        db.execute('BEGIN IMMEDIATE')
         if payload.get('confirmed') is not True: raise ValueError('请先确认已在原渠道完成提交。')
         ident=text(payload.get('requestId'),'确认编号',80)
         if not re.fullmatch(r'[a-zA-Z0-9_-]{12,80}',ident): raise ValueError('确认编号无效，请重新打开投递记录。')
@@ -175,7 +179,11 @@ def dispatch(store,db,action,payload,state):
         if prior:
             prior=json.loads(prior[0])
             if any(prior[k]!=s[k] for k in s if k!='recordedAt'): raise ValueError('该确认已保存，不能用同一编号改写投递记录。')
+            if not isinstance(payload.get('materialIds',[]),list) or any(not isinstance(x,str) for x in payload.get('materialIds',[])): raise ValueError('提交材料格式无效。')
+            if set(payload.get('materialIds',[])) != {m['id'] for m in prior.get('materialsSnapshot',[])}: raise ValueError('该投递已记录，不能改写当次提交材料。')
             return {'submission':prior}
+        from .journey import selected_materials
+        s['materialsSnapshot']=selected_materials(db,job['id'],payload.get('materialIds',[]),payload.get('materialRevisions'))
         db.execute('INSERT INTO submissions VALUES (?,?,?,?)',(ident,job['id'],a['id'],json.dumps(s,ensure_ascii=False)))
         # A historical application record must not rewind a later interview/offer outcome.
         if job['status'] in ('saved','contacted'): job['status']='applied'

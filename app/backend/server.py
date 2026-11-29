@@ -409,6 +409,8 @@ class Handler(BaseHTTPRequestHandler):
         static["/docs/images/user-journey.png"] = ("docs/images/user-journey.png", "image/png")
         static["/docs/images/user-journey.svg"] = ("docs/images/user-journey.svg", "image/svg+xml")
         static["/docs/USER_JOURNEY.md"] = ("docs/design/USER_JOURNEY.md", "text/plain; charset=utf-8")
+        static["/journey-ui.js"] = ("app/frontend/js/journey-ui.js", "text/javascript; charset=utf-8")
+        static["/journey.css"] = ("app/frontend/css/journey.css", "text/css; charset=utf-8")
         static["/job-workflow.js"] = ("app/frontend/js/job-workflow.js", "text/javascript; charset=utf-8")
         static["/job-rules.js"] = ("app/frontend/js/job-rules.js", "text/javascript; charset=utf-8")
         static["/job-workflow.css"] = ("app/frontend/css/job-workflow.css", "text/css; charset=utf-8")
@@ -450,6 +452,7 @@ class Handler(BaseHTTPRequestHandler):
             allowed_routes = {"/api/save", "/api/pdf", "/api/export-pdf", "/api/export-all", "/api/boss/search", "/api/boss/detail"}
             allowed_routes.update("/api/career/" + action for action in ("preferences", "upsert", "update", "delete", "match", "import", "tailor", "export", "event-save", "event-delete", "event-check", "view", "decision", "preparation", "plan-save", "plan-delete", "submission-confirm"))
             allowed_routes.update("/api/career/"+a for a in ("material-save","material-delete","draft-delete","jd-insights"))
+            allowed_routes.update("/api/career/"+a for a in ("notification-extract","progress-save","progress-delete","asset-save","asset-delete","checklist-save","checklist-delete"))
             allowed_routes.update("/api/ai/"+a for a in ("config","prepare","generate","apply","undo","run","test","model-delete","model-select"))
             if route not in allowed_routes:
                 return self.send({"error": "接口不存在。"}, status=404)

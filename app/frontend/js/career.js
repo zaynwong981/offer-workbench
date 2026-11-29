@@ -24,7 +24,7 @@ function readSession() {
     } catch { return {}; }
 }
 const restoredSession = readSession();
-const validTabs = ["overview", "search", "pipeline", "calendar", "salary", "preferences", "materials"];
+const validTabs = ["overview", "search", "pipeline", "calendar", "salary", "preferences", "materials", "projects"];
 let salaryPrefill = null;
 let calendarJob = "";
 let career = {
@@ -58,6 +58,7 @@ const trackingDrafts = new Map(restoredSession.trackingDrafts || []),
     targetChoices = new Map(restoredSession.targetChoices || []);
 const chromeCommand = 'open -na "Google Chrome" --args --remote-debugging-address=127.0.0.1 --remote-debugging-port=9222 --user-data-dir="$HOME/.career-studio-chrome" "https://www.zhipin.com/"';
 const titles = {
+    projects: ["", "项目与材料", "复用项目成果，按公司准备材料，查回实际提交的版本。"],
     materials: ["", "素材与AI", "把可核实的经历整理好，再按岗位逐段准备。"],
     calendar: ["CAREER CALENDAR", "求职日历", "面试、笔试与截止时间，按北京时间统一安排。"],
     overview: ["CAREER OVERVIEW", "工作台", "从筛选到准备，在一个地方完成。"],
@@ -218,7 +219,7 @@ function navigate(next) {
     if ($("#eyebrow")) $("#eyebrow").textContent = t[0];
     $("#title").textContent = t[1];
     $("#subtitle").textContent = t[2];
-    $("#manual-add").hidden = ["salary", "calendar", "materials"].includes(tab);
+    $("#manual-add").hidden = ["salary", "calendar", "materials", "projects"].includes(tab);
     render();
     persistSession();
 }
@@ -227,6 +228,7 @@ function render() {
     captureViewDraft();
     ({
         materials: renderPreferences,
+        projects: ()=>JourneyUI.renderProjects(),
         overview: renderOverview,
         search: renderSearch,
         pipeline: renderPipeline,
