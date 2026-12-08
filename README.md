@@ -6,6 +6,12 @@
 
 [开始使用](#开始使用) · [完整指南](docs/USER_GUIDE.md) · [下载版本](https://github.com/zaynwong981/offer-workbench/releases) · [开发路线](PROJECT.md)
 
+## 移动端原型 · 待验收
+
+v0.10.0先提供微信小程序的[HTML交互Demo](docs/design/MOBILE_DEMO.md)，用三页体验简历、机会推进与个人设置。运行 `python3 scripts/mobile_demo.py`，打开 `http://127.0.0.1:8770/mobile-demo/`。无需安装PC依赖；Windows可用 `python`。
+
+该原型只使用虚构样例：登录、OCR、AI和PDF导出均未接入。薪酬与日程冲突复用或实现本机计算；PC稳定版仍为v0.9.1，两端不共享数据。原型验收后再进入小程序真实开发。
+
 ## 求职准备，放在一起看
 
 ![以虚构资料展示简历、通知、项目材料与跟进场景](docs/media/workflow-demo.gif)
