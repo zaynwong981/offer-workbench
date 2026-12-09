@@ -1,26 +1,22 @@
 <!doctype html>
-<html lang="zh-CN" data-type="software">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="page-type" content="software"><meta name="site-kind" content="software"><meta name="theme-color" content="#eef4ff"><meta name="description" content="Offer Workbench 微信小程序交互原型：简历、机会推进和个人设置。"><title>Offer Workbench · 移动端交互 Demo</title><link rel="stylesheet" href="/mobile-demo/mobile.css"></head>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#eaf0f9"><title>Offer Workbench · 固定尺寸 Demo</title><link rel="stylesheet" href="/mobile-demo/review.css"></head>
 <body>
-<a class="skip-link" href="#screen">跳到应用内容</a>
-<aside class="review-panel" aria-label="原型评审工具">
-  <div class="review-logo">Offer Workbench<span>移动端交互原型 · v0.10.0</span></div>
-  <h1>从一份简历，<br>到下一次机会。</h1><p>先体验页面与操作，再确认小程序的开发范围。</p>
-  <div class="review-controls"><label>设计画布<select id="device"><option value="402,874">402 × 874 · 暂定基准</option><option value="390,844">390 × 844 · 紧凑屏</option><option value="430,932">430 × 932 · 大屏</option><option value="360,800">360 × 800 · 安卓参考</option><option value="320,740">320 × 740 · 窄屏检查</option></select></label><button class="outline" data-act="tour">查看体验路线</button><button class="outline" data-act="seed">加载完整示例</button><button class="text-button" data-act="reset">重置演示数据</button></div>
-  <p class="review-note">仅使用虚构样例。微信登录、OCR与AI为预设演示，不调用外部服务，不与PC端共享数据。画布不是iPhone 18的官方规格；正式小程序按设备安全区适配。</p>
-  <a href="http://127.0.0.1:8766/" target="_blank" rel="noopener">打开本机PC工作台 ↗</a>
-</aside>
-<div class="device-wrap"><div id="phone" class="phone">
-  <div class="statusbar" aria-hidden="true"><strong>9:41</strong><span class="island"></span><span class="status-icons">▥ <svg viewBox="0 0 20 16"><path d="M2 5q8-7 16 0M5 8q5-5 10 0M8 11q2-2 4 0"/></svg><i class="battery"></i></span></div>
-  <header id="app-header"><div id="brand" class="app-brand"><img src="/brand/wordmark.svg" alt="Offer Workbench" width="172" height="30" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><b hidden>Offer Workbench</b></div><div id="my-title" hidden>我的</div><div class="capsule" aria-label="小程序操作胶囊"><button data-act="capsule" aria-label="更多选项">···</button><span></span><button data-act="exit" aria-label="退出体验"><i></i></button></div></header>
-  <div id="demo-tag" class="demo-tag">交互演示 · 虚构资料</div>
-  <main id="screen" tabindex="-1"></main>
-  <button id="backtop" class="backtop" aria-label="回到顶部" data-act="top" hidden>↑</button>
-  <nav id="bottom-nav" aria-label="底部导航"></nav>
-  <div class="home-indicator" aria-hidden="true"></div>
-  <div id="toast" role="status" aria-live="polite" hidden></div>
-</div></div>
-<dialog id="sheet" aria-labelledby="sheet-title"><div class="sheet-head"><button data-act="sheet-close" class="icon-button" aria-label="返回">‹</button><h2 id="sheet-title"></h2><span class="sheet-type">演示</span></div><div id="sheet-body"></div></dialog>
-<dialog id="confirm" aria-labelledby="confirm-title"><h2 id="confirm-title"></h2><p id="confirm-text"></p><div class="button-row"><button id="confirm-no" class="outline">取消</button><button id="confirm-yes" class="primary">确认</button></div></dialog>
-<noscript>此交互原型需要启用JavaScript。没有启用时不会读取或修改演示记录。</noscript><script src="/salary-engine.js"></script><script src="/mobile-demo/policy-snapshot.js"></script><script src="/mobile-demo/model.js"></script><script src="/mobile-demo/mobile.js"></script><script src="/ui.js"></script>
+<main class="review-layout">
+  <aside class="review-panel" aria-label="原型评审工具">
+    <div class="review-logo">Offer Workbench</div><p class="eyebrow">移动端交互原型 · v0.10.0</p>
+    <h1>固定画布，逐页检查。</h1><p>手机内的页面始终保持相同尺寸，调整浏览器窗口不会改变排版。</p>
+    <div class="device-spec"><b>iPhone 18 Pro · 演示框</b><strong>402 × 874 <small>逻辑像素</small></strong><span>按需求附图绘制 · 1 CSS px = 1 逻辑像素</span></div>
+    <div class="review-controls"><button data-command="tour" disabled>查看体验路线</button><button data-command="seed" disabled>加载完整示例</button><button data-command="reset" class="quiet" disabled>重置演示数据</button></div>
+    <p id="review-status" role="status" aria-live="polite">正在载入手机页面…</p>
+    <p class="review-note">页面内容在手机内滚动。窗口放不下完整手机时，请滚动外层画布；手机不会自动缩小或变成全屏。</p>
+    <p class="review-note">仅使用虚构样例。微信登录、OCR、AI与PDF导出为演示；不与PC端共享数据。</p>
+    <a href="http://127.0.0.1:8766/" target="_blank" rel="noopener">打开本机PC工作台 ↗</a>
+  </aside>
+  <section class="device-stage" aria-label="固定尺寸手机预览">
+    <div class="device-frame"><i class="side-key action-key" aria-hidden="true"></i><i class="side-key volume-key" aria-hidden="true"></i><i class="side-key power-key" aria-hidden="true"></i><iframe id="mobile-preview" src="/mobile-demo/frame.html" width="402" height="874" title="Offer Workbench 手机交互视窗，固定402×874像素"></iframe></div>
+    <p class="canvas-label">402 × 874 · 固定 1:1 画布</p>
+  </section>
+</main>
+<script src="/mobile-demo/review.js"></script>
 </body></html>

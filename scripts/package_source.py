@@ -5,6 +5,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = [
+    "app/frontend/mobile/frame.html", "app/frontend/mobile/frame.css", "app/frontend/mobile/review.css", "app/frontend/mobile/review.js",
     "app/frontend/mobile/index.html", "app/frontend/mobile/mobile.css", "app/frontend/mobile/mobile.js", "app/frontend/mobile/model.js", "app/frontend/mobile/policy-snapshot.js", "scripts/mobile_demo.py", "tests/test_mobile_model.js", "tests/test_mobile_browser.mjs", "tests/test_mobile_demo.py", "docs/design/MOBILE_DEMO.md",
     "app/backend/journey.py", "app/backend/notification.py", "app/frontend/js/journey-ui.js", "app/frontend/css/journey.css", "tests/test_journey.py",
     "app/backend/analysis_results.py", "app/frontend/js/ai-analysis.js", "tests/test_ai_analysis.js",

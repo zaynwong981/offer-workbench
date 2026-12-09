@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-CN" data-type="software">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="page-type" content="software"><meta name="site-kind" content="software"><meta name="theme-color" content="#eef4ff"><meta name="description" content="Offer Workbench 微信小程序交互原型：简历、机会推进和个人设置。"><title>Offer Workbench · 移动端交互 Demo</title><link rel="stylesheet" href="/mobile-demo/mobile.css"><link rel="stylesheet" href="/mobile-demo/frame.css"></head>
+<body class="fixed-device-content">
+<a class="skip-link" href="#screen">跳到应用内容</a>
+<div class="device-wrap"><div id="phone" class="phone">
+  <div class="statusbar" aria-hidden="true"><strong>9:41</strong><span class="island"></span><span class="status-icons">▥ <svg viewBox="0 0 20 16"><path d="M2 5q8-7 16 0M5 8q5-5 10 0M8 11q2-2 4 0"/></svg><i class="battery"></i></span></div>
+  <header id="app-header"><div id="brand" class="app-brand"><img src="/brand/wordmark.svg" alt="Offer Workbench" width="172" height="30" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><b hidden>Offer Workbench</b></div><div id="my-title" hidden>我的</div><div class="capsule" aria-label="小程序操作胶囊"><button data-act="capsule" aria-label="更多选项">···</button><span></span><button data-act="exit" aria-label="退出体验"><i></i></button></div></header>
+  <div id="demo-tag" class="demo-tag">交互演示 · 虚构资料</div>
+  <main id="screen" tabindex="-1"></main>
+  <button id="backtop" class="backtop" aria-label="回到顶部" data-act="top" hidden>↑</button>
+  <nav id="bottom-nav" aria-label="底部导航"></nav>
+  <div class="home-indicator" aria-hidden="true"></div>
+  <div id="toast" role="status" aria-live="polite" hidden></div>
+</div></div>
+<dialog id="sheet" aria-labelledby="sheet-title"><div class="sheet-head"><button data-act="sheet-close" class="icon-button" aria-label="返回">‹</button><h2 id="sheet-title"></h2><span class="sheet-type">演示</span></div><div id="sheet-body"></div></dialog>
+<dialog id="confirm" aria-labelledby="confirm-title"><h2 id="confirm-title"></h2><p id="confirm-text"></p><div class="button-row"><button id="confirm-no" class="outline">取消</button><button id="confirm-yes" class="primary">确认</button></div></dialog>
+<noscript>此交互原型需要启用JavaScript。没有启用时不会读取或修改演示记录。</noscript><script src="/salary-engine.js"></script><script src="/mobile-demo/policy-snapshot.js"></script><script src="/mobile-demo/model.js"></script><script src="/mobile-demo/mobile.js"></script><script src="/ui.js"></script>
+</body></html>

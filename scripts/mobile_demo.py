@@ -9,7 +9,7 @@ FILES = {
     '/salary-engine.js': ('app/frontend/js/salary-engine.js', 'text/javascript'),
     '/ui.js': ('app/frontend/js/ui.js', 'text/javascript'),
 }
-for name, mime in [('index.html', 'text/html'), ('mobile.css', 'text/css'), ('mobile.js', 'text/javascript'), ('model.js', 'text/javascript'), ('policy-snapshot.js', 'text/javascript')]:
+for name, mime in [('index.html', 'text/html'), ('frame.html', 'text/html'), ('frame.css', 'text/css'), ('review.css', 'text/css'), ('review.js', 'text/javascript'), ('mobile.css', 'text/css'), ('mobile.js', 'text/javascript'), ('model.js', 'text/javascript'), ('policy-snapshot.js', 'text/javascript')]:
     FILES['/mobile-demo/' + name] = ('app/frontend/mobile/' + name, mime)
 for route in ('/', '/mobile-demo', '/mobile-demo/'):
     FILES[route] = FILES['/mobile-demo/index.html']

@@ -401,7 +401,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(json.loads(self.server.state_path.read_text(encoding="utf-8")))
         static = {"/": ("app/frontend/index.html", "text/html; charset=utf-8"), "/app.js": ("app/frontend/js/app.js", "text/javascript; charset=utf-8"), "/style.css": ("app/frontend/css/style.css", "text/css; charset=utf-8"), "/pdf.mjs": ("app/frontend/vendor/pdfjs/pdf.mjs", "text/javascript"), "/pdf.worker.mjs": ("app/frontend/vendor/pdfjs/pdf.worker.mjs", "text/javascript")}
         static["/mobile-demo"] = ("app/frontend/mobile/index.html", "text/html; charset=utf-8")
-        for name, mime in [("index.html", "text/html"), ("mobile.css", "text/css"), ("mobile.js", "text/javascript"), ("model.js", "text/javascript"), ("policy-snapshot.js", "text/javascript")]:
+        for name, mime in [("index.html", "text/html"), ("frame.html", "text/html"), ("frame.css", "text/css"), ("review.css", "text/css"), ("review.js", "text/javascript"), ("mobile.css", "text/css"), ("mobile.js", "text/javascript"), ("model.js", "text/javascript"), ("policy-snapshot.js", "text/javascript")]:
             static["/mobile-demo/" + name] = ("app/frontend/mobile/" + name, mime + "; charset=utf-8")
         static["/mobile-demo/"] = static["/mobile-demo/index.html"]
         static.update({"/career": ("app/frontend/career.html", "text/html; charset=utf-8"), "/career.js": ("app/frontend/js/career.js", "text/javascript; charset=utf-8"), "/career.css": ("app/frontend/css/career.css", "text/css; charset=utf-8")})
