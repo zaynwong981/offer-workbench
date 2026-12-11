@@ -1,5 +1,15 @@
-/* The outer window controls the demo, never its size or user records. */
+/* Scale only the review surface; the iframe keeps its fixed logical viewport. */
 (() => {
+  function fitPreview(){
+    const scale=Math.max(.32,Math.min(.78,(innerHeight-76)/894,(innerWidth-48)/422));
+    const style=document.documentElement.style;
+    style.setProperty('--preview-scale',scale);
+    style.setProperty('--preview-width',`${422*scale}px`);
+    style.setProperty('--preview-height',`${894*scale}px`);
+    document.querySelector('.canvas-label').textContent=`402 × 874 · 展示比例 ${Math.round(scale*100)}%`;
+  }
+  fitPreview();
+  window.addEventListener('resize',fitPreview);
   const frame = document.querySelector('#mobile-preview');
   const status = document.querySelector('#review-status');
   const controls = document.querySelectorAll('[data-command]');

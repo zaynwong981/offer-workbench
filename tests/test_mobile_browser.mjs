@@ -3,7 +3,7 @@ const base=process.env.MOBILE_DEMO_URL||'http://127.0.0.1:8770',root=process.cwd
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const profile=path.join(root,'.taste-skill/chrome-qa-v0100-'+Date.now());fs.mkdirSync(profile,{recursive:true});const portfile=path.join(profile,'DevToolsActivePort');fs.rmSync(portfile,{force:true});
 const chrome=spawn(process.env.CHROME_PATH||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',['--headless=new',`--user-data-dir=${profile}`,'--remote-debugging-port=0','--no-first-run','--disable-extensions','--disable-gpu',`--window-size=${width},${height}`,'about:blank'],{stdio:'ignore'});
-let ws;const guard=setTimeout(()=>{chrome.kill();process.exit(2)},180000);
+let ws;const guard=setTimeout(()=>{chrome.kill();process.exit(2)},300000);
 try{
  let port;for(let i=0;i<100&&!port;i++){await sleep(100);try{port=Number(fs.readFileSync(portfile,'utf8').split('\n')[0])}catch{}}if(!port)throw Error('no Chrome');
  const ver=await(await fetch(`http://127.0.0.1:${port}/json/version`)).json();ws=new WebSocket(ver.webSocketDebuggerUrl);await new Promise(r=>ws.addEventListener('open',r,{once:true}));let id=0;const pending=new Map(),logs=[],requests=[];
@@ -20,15 +20,18 @@ try{
  const checks=[];
  const check=(name,pass)=>{checks.push({name,pass:!!pass});if(!pass)throw Error(name)};
  const set=async(selector,value)=>ev(`(()=>{const e=document.querySelector(${JSON.stringify(selector)});if(!e)throw Error('missing '+${JSON.stringify(selector)});e.value=${JSON.stringify(value)};e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))})()`);
+ const idle=()=>wait('!window.MobileMotion || MobileMotion.idle()');
  const click=async selector=>{
+  await idle();
   const r=await ev(`(()=>{const e=document.querySelector(${JSON.stringify(selector)});if(!e)throw Error('missing '+${JSON.stringify(selector)});e.scrollIntoView({block:'nearest'});const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
-  const point=await evTop(`(()=>{const f=document.querySelector('#mobile-preview');let r=f?.getBoundingClientRect()||{x:0,y:0};let x=r.x+${r.x},y=r.y+${r.y};window.scrollBy(x<0||x>innerWidth?x-innerWidth/2:0,y<0||y>innerHeight?y-innerHeight/2:0);r=f?.getBoundingClientRect()||{x:0,y:0};return {x:r.x+${r.x},y:r.y+${r.y}}})()`);
-  await S('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',clickCount:1,...point});await S('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',clickCount:1,...point});
+  const point=await evTop(`(()=>{const f=document.querySelector('#mobile-preview');let r=f?.getBoundingClientRect()||{x:0,y:0};const scale=f?r.width/402:1;let x=r.x+${r.x}*scale,y=r.y+${r.y}*scale;window.scrollBy(x<0||x>innerWidth?x-innerWidth/2:0,y<0||y>innerHeight?y-innerHeight/2:0);r=f?.getBoundingClientRect()||{x:0,y:0};return {x:r.x+${r.x}*scale,y:r.y+${r.y}*scale}})()`);
+
+  await S('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',clickCount:1,...point});await S('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',clickCount:1,...point});await idle();
  };
  const clickOuter=async selector=>{const r=await evTop(`(()=>{const e=document.querySelector(${JSON.stringify(selector)});e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);await S('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',clickCount:1,...r});await S('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',clickCount:1,...r});};
 
- const submit=async selector=>ev(`document.querySelector(${JSON.stringify(selector)}).requestSubmit()`);
- fs.mkdirSync('.taste-skill/shots',{recursive:true});
+ const submit=async selector=>{await idle();await ev(`document.querySelector(${JSON.stringify(selector)}).requestSubmit()`);await idle();};
+ fs.mkdirSync('.taste-skill/shots',{recursive:true});fs.mkdirSync('.taste-skill/qa',{recursive:true});
  const data=()=>ev("JSON.parse(localStorage.getItem(MobileModel.KEY))");
  try{
  await navigate('/mobile-demo/');await wait("document.querySelector('[data-act=login]')");
@@ -57,10 +60,11 @@ try{
  await clickOuter('.review-panel [data-command=seed]');await wait("document.querySelector('#confirm').open");await click('#confirm-yes');await wait("!document.querySelector('#confirm').open");
  // Outer-window resize must not change the application viewport or layout.
  let fixedGeometry;
- for(const [w,h] of [[1440,1000],[1024,900],[768,1024],[430,932],[402,874],[390,844],[360,800],[320,740]]){
+ for(const [w,h] of [[1440,900],[1440,800],[1280,720],[1024,768],[768,1024],[430,932],[402,874],[390,844],[360,800],[320,740]]){
   await S('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:false});await click('[data-tab=resume]');await click('[data-mode=edit]');
   check(w+' fixed 402x874 viewport',await ev('innerWidth===402&&innerHeight===874&&document.querySelector("#phone").clientWidth===402&&document.querySelector("#phone").clientHeight===874'));
-  check(w+' outer frame keeps dimensions',await evTop('document.querySelector("iframe").getBoundingClientRect().width===402&&document.querySelector("iframe").getBoundingClientRect().height===874&&document.querySelector(".device-frame").offsetWidth===422'));
+  await evTop('window.scrollTo(0,0)');
+  check(w+' proportional outer scale fits window',await evTop('(()=>{const r=document.querySelector(".device-frame").getBoundingClientRect(),f=document.querySelector("iframe").getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth&&Math.abs(f.width/f.height-402/874)<.001&&f.width<402&&document.querySelector(".device-frame").offsetWidth===422})()'));
   const geometry=await ev('JSON.stringify(["#app-header","#screen","#bottom-nav"].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.x,r.y,r.width,r.height]}))');if(!fixedGeometry)fixedGeometry=geometry;check(w+' internal geometry unchanged',geometry===fixedGeometry);
   check(w+' editor fits horizontally',await ev('document.documentElement.scrollWidth<=innerWidth+1&&document.querySelector("#screen").scrollWidth<=document.querySelector("#screen").clientWidth+1'));
   await shot(`.taste-skill/shots/mobile-editor-${w}.png`);
@@ -71,8 +75,40 @@ try{
  await ev("(()=>{const s=MobileModel.full();s.jobs=Array.from({length:30},()=>MobileModel.sampleJob());MobileModel.save(localStorage,s)})()");await navigate('/mobile-demo/');await click('[data-tab=progress]');await click('[data-sub=jobs]');
  await ev('document.querySelector("#screen").scrollTop=document.querySelector("#screen").clientHeight*1.4');await sleep(100);check('backtop hidden below 1.5 screens',await ev('document.querySelector("#backtop").hidden'));
  await ev('document.querySelector("#screen").scrollTop=document.querySelector("#screen").clientHeight*1.6');await sleep(100);check('backtop after more than 1.5 screens',await ev('!document.querySelector("#backtop").hidden'));await click('[data-act=top]');await sleep(800);check('backtop hides at top',await ev('document.querySelector("#backtop").hidden'));
- // Horizontal swipe on neutral content, not form controls.
- await click('[data-sub=jobs]');await ev(`(()=>{const s=document.querySelector('#screen'),target=document.querySelector('.stat-line');const start=new Event('touchstart',{bubbles:true});start.touches=[{clientX:250,clientY:200}];target.dispatchEvent(start);const end=new Event('touchend',{bubbles:true});end.changedTouches=[{clientX:100,clientY:210}];target.dispatchEvent(end)})()`);check('horizontal gesture changes progress page',await ev("document.querySelector('[data-sub=assets]').classList.contains('active')"));
+ // Real pointer input in the scaled iframe; inspect mid-gesture before release.
+ const pointAt=async(selector)=>{await idle();const r=await ev(`(()=>{const e=document.querySelector(${JSON.stringify(selector)});e.scrollIntoView({block:'nearest'});const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);return evTop(`(()=>{const r=document.querySelector('iframe').getBoundingClientRect(),scale=r.width/402;return {x:r.x+${r.x}*scale,y:r.y+${r.y}*scale,scale}})()`)};
+ const mouse=async(type,p)=>S('Input.dispatchMouseEvent',{type,button:'left',buttons:type==='mouseReleased'?0:1,clickCount:1,x:p.x,y:p.y});
+ const drag=async(selector,dx,dy,pause=0)=>{const p=await pointAt(selector);await mouse('mousePressed',p);for(let i=1;i<=8;i++){await mouse('mouseMoved',{x:p.x+dx*p.scale*i/8,y:p.y+dy*p.scale*i/8});await sleep(16)}if(pause)await sleep(pause);return {x:p.x+dx*p.scale,y:p.y+dy*p.scale};};
+ await S('Emulation.setDeviceMetricsOverride',{width:1440,height:800,deviceScaleFactor:1,mobile:false});await evTop('window.scrollTo(0,0)');
+ // Press feedback is visible before click; disabled controls remain inactive.
+ let press=await pointAt('[data-act=calendar]');await mouse('mousePressed',press);await sleep(45);
+ check('press feedback occurs before release',await ev("!document.querySelector('#sheet').open&&Number(getComputedStyle(document.querySelector('[data-act=calendar]')).opacity)<1"));await mouse('mouseReleased',press);await idle();await click('[data-act=sheet-close]');
+ await ev("document.querySelector('[data-act=calendar]').disabled=true");press=await pointAt('[data-act=calendar]');await mouse('mousePressed',press);await sleep(45);
+ check('disabled press has no transform',await ev("getComputedStyle(document.querySelector('[data-act=calendar]')).transform==='none'&&Number(getComputedStyle(document.querySelector('[data-act=calendar]')).opacity)<=.4"));await mouse('mouseReleased',press);check('disabled button does not open sheet',await ev("!document.querySelector('#sheet').open"));await ev("document.querySelector('[data-act=calendar]').disabled=false");
+ await click('[data-sub=jobs]');const end=await drag('.stat-line',-170,0);
+ check('swipe follows pointer before release',await ev("Math.abs(new DOMMatrix(getComputedStyle(document.querySelector('.progress-deck').firstElementChild).transform).m41+170)<3&&document.querySelector('[data-sub=jobs]').classList.contains('active')"));
+ await shot('.taste-skill/shots/swipe-in-motion.png');await mouse('mouseReleased',end);await idle();check('horizontal gesture changes progress page',await ev("document.querySelector('[data-sub=assets]').classList.contains('active')"));
+ await click('[data-sub=jobs]');let start=await pointAt('.stat-line');await mouse('mousePressed',start);await mouse('mouseMoved',{x:start.x+90*start.scale,y:start.y});
+ check('edge gesture resists overdrag',await ev("(()=>{const x=new DOMMatrix(getComputedStyle(document.querySelector('.progress-deck').firstElementChild).transform).m41;return x>0&&x<90})()"));await mouse('mouseReleased',{x:start.x+90*start.scale,y:start.y});await idle();check('edge gesture returns home',await ev("document.querySelector('[data-sub=jobs]').classList.contains('active')&&Math.abs(new DOMMatrix(getComputedStyle(document.querySelector('.progress-deck').firstElementChild).transform).m41)<1"));
+ // A drag starting on a job card must not open its detail on release.
+ let release=await drag('.job-card',-35,0,110);await mouse('mouseReleased',release);await idle();check('short card drag neither opens nor switches',await ev("!document.querySelector('#sheet').open&&document.querySelector('[data-sub=jobs]').classList.contains('active')"));await click('.job-card');check('next intentional card click works',await ev("document.querySelector('#sheet').open"));await click('[data-act=sheet-close]');
+ await click('[data-act=calendar]');release=await drag('.sheet-grab',0,100,110);check('sheet follows grab offset',await ev("Math.abs(new DOMMatrix(getComputedStyle(document.querySelector('#sheet')).transform).m42-100)<3"));await mouse('mouseReleased',release);await idle();check('slow short sheet drag returns fully open',await ev("document.querySelector('#sheet').open&&Math.abs(new DOMMatrix(getComputedStyle(document.querySelector('#sheet')).transform).m42)<1"));
+ // Capture stays with the handle outside its bounds; reversing keeps the grab offset.
+ let grab=await pointAt('.sheet-grab');await mouse('mousePressed',grab);await mouse('mouseMoved',{x:grab.x,y:grab.y+100*grab.scale});await mouse('mouseMoved',{x:grab.x,y:grab.y+40*grab.scale});
+ check('sheet reverse drag preserves offset outside handle',await ev("Math.abs(new DOMMatrix(getComputedStyle(document.querySelector('#sheet')).transform).m42-40)<3"));
+ await ev("document.querySelector('.sheet-grab').dispatchEvent(new PointerEvent('pointercancel',{pointerId:1,bubbles:true}))");await mouse('mouseReleased',{x:grab.x,y:grab.y+40*grab.scale});await idle();check('pointer cancellation returns sheet to open',await ev("document.querySelector('#sheet').open&&Math.abs(new DOMMatrix(getComputedStyle(document.querySelector('#sheet')).transform).m42)<1"));
+ // Reverse an in-flight close; the next opening uses the current position.
+ await ev("MobileMotion.sheetClose(document.querySelector('#sheet'))");await sleep(80);check('sheet close moves before completing',await ev("document.querySelector('#sheet').open&&new DOMMatrix(getComputedStyle(document.querySelector('#sheet')).transform).m42>0"));
+ check('sheet reversal has no position jump',await ev("(()=>{const s=document.querySelector('#sheet'),y=new DOMMatrix(getComputedStyle(s).transform).m42;MobileMotion.sheetOpen(s);return Math.abs(new DOMMatrix(getComputedStyle(s).transform).m42-y)<.01})()"));await idle();check('reopened sheet remains open',await ev("document.querySelector('#sheet').open"));
+ await ev("(()=>{const s=document.querySelector('#sheet');for(let i=0;i<10;i++){MobileMotion.sheetClose(s);MobileMotion.sheetOpen(s)}})()");await idle();check('rapid sheet commands settle to last target',await ev("document.querySelector('#sheet').open&&document.querySelector('#sheet').dataset.motion==='settled'"));await click('[data-act=sheet-close]');
+ // Dirty form dragged away still asks; cancellation retains both content and position.
+ await click('[data-tab=resume]');await click('[data-section=summary]');await set('[name=summary]','拖动取消后保留的草稿');release=await drag('.sheet-grab',0,260);await mouse('mouseReleased',release);await wait("document.querySelector('#confirm').open");await click('#confirm-no');check('drag dismissal cancellation retains draft',await ev("document.querySelector('[name=summary]').value==='拖动取消后保留的草稿'&&Math.abs(new DOMMatrix(getComputedStyle(document.querySelector('#sheet')).transform).m42)<1"));await click('[data-act=sheet-close]');await click('#confirm-yes');
+ await click('[data-tab=progress]');await click('[data-sub=jobs]');
+ await ev('MobileMotion.settle()');release=await drag('.stat-line',-170,0);await mouse('mouseReleased',release);await idle();check('gestures still work after lifecycle settle',await ev("document.querySelector('[data-sub=assets]').classList.contains('active')"));
+ await S('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'},{name:'prefers-reduced-transparency',value:'reduce'}]});await click('[data-sub=jobs]');await click('[data-act=calendar]');check('reduced motion opens without travel',await ev("MobileMotion.reduced()&&MobileMotion.idle()&&new DOMMatrix(getComputedStyle(document.querySelector('#sheet')).transform).m42===0"));check('reduced transparency uses solid header',await ev("getComputedStyle(document.querySelector('.sheet-head')).backdropFilter==='none'"));await click('[data-act=sheet-close]');
+ await S('Emulation.setEmulatedMedia',{features:[{name:'prefers-contrast',value:'more'}]});await click('[data-act=calendar]');check('high contrast header has defined edge',await ev("getComputedStyle(document.querySelector('.sheet-head')).borderTopWidth==='1px'"));await click('[data-act=sheet-close]');await S('Emulation.setEmulatedMedia',{features:[]});
+ await ev("(()=>{for(let i=0;i<10;i++)document.querySelector('[data-tab='+['resume','progress','my'][i%3]+']').click()})()");await idle();check('rapid navigation resolves to final page',await ev("document.querySelector('[data-tab=resume]').getAttribute('aria-current')==='page'&&!!document.querySelector('.editor-row')"));
+ await click('[data-tab=my]');await click('[data-act=motion-settings]');await click('[name=reduce-motion]');check('manual reduced-motion fallback works',await ev('MobileMotion.reduced()'));await click('[name=reduce-motion]');await click('[data-act=sheet-close]');
  await ev('MobileModel.save(localStorage,MobileModel.full())');await navigate('/mobile-demo/');check('reload retains complete demo',(await data()).jobs.length===3);
  await S('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});await evTop('window.scrollTo(0,0)');await sleep(3400);await shot('.taste-skill/shots/fixed-device-overview.png');
  check('no external/model/platform requests',requests.every(u=>u.startsWith(base)||u.startsWith('data:')||u==='about:blank'));
