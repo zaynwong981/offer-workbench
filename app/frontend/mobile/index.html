@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#eaf0f9"><title>Offer Workbench · 固定尺寸 Demo</title><link rel="stylesheet" href="/mobile-demo/review.css"></head>
+<body>
+<main class="review-layout">
+  <aside class="review-panel" aria-label="原型评审工具">
+    <div class="review-logo">Offer Workbench</div><p class="eyebrow">移动端交互原型 · v0.10.0</p>
+    <h1>完整预览，逐页检查。</h1><p>手机内的页面始终保持相同尺寸，调整浏览器窗口不会改变排版。</p>
+    <div class="device-spec"><b>iPhone 18 Pro · 演示框</b><strong>402 × 874 <small>逻辑像素</small></strong><span>固定逻辑画布 · 外层等比缩小</span></div>
+    <div class="review-controls"><button data-command="tour" disabled>查看体验路线</button><button data-command="seed" disabled>加载完整示例</button><button data-command="reset" class="quiet" disabled>重置演示数据</button></div>
+    <p id="review-status" role="status" aria-live="polite">正在载入手机页面…</p>
+    <p class="review-note">手机内保持固定排版，外层按窗口高度等比缩小。内容仍在手机内滚动，方便检查每一页。</p>
+    <p class="review-note">仅使用虚构样例。微信登录、OCR、AI与PDF导出为演示；不与PC端共享数据。</p>
+    <p class="review-note"><a href="/mobile-demo/interaction-qa" target="_blank" rel="noopener">查看交互验收状态 ↗</a></p>
+    <a href="http://127.0.0.1:8766/" target="_blank" rel="noopener">打开本机PC工作台 ↗</a>
+  </aside>
+  <section class="device-stage" aria-label="固定尺寸手机预览">
+    <div class="device-frame"><i class="side-key action-key" aria-hidden="true"></i><i class="side-key volume-key" aria-hidden="true"></i><i class="side-key power-key" aria-hidden="true"></i><iframe id="mobile-preview" src="/mobile-demo/frame.html" width="402" height="874" title="Offer Workbench 手机交互视窗，固定402×874像素"></iframe></div>
+    <p class="canvas-label">402 × 874 · 展示比例 78%</p>
+  </section>
+</main>
+<script src="/mobile-demo/review.js"></script>
+</body></html>

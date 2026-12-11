@@ -1,0 +1,4 @@
+/* Fixed logical viewport, isolated from the review window by an iframe. */
+html,body{width:402px;height:874px;min-width:402px;min-height:874px;margin:0;padding:0;overflow:hidden;background:#fff}
+body.fixed-device-content{display:block}.device-wrap{width:402px!important}.phone{box-sizing:border-box;width:402px!important;height:874px!important;min-height:874px;max-height:874px;border:0;border-radius:0;box-shadow:none;--safe:22px}.statusbar{height:48px;padding:0 24px}.island{top:9px}
+#sheet{width:402px;max-width:402px;max-height:826px;margin:0;margin-top:auto;border-radius:22px 22px 0 0;padding-bottom:0}#sheet.full-sheet{height:826px}

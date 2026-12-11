@@ -37,6 +37,15 @@ class FakeBoss:
 
 
 class HTTPIntegrationTests(unittest.TestCase):
+    def test_mobile_static_routes_preserve_desktop(self):
+        conn = http.client.HTTPConnection(*self.http.server_address)
+        for route in ('/mobile-demo', '/mobile-demo/', '/mobile-demo/frame.html', '/mobile-demo/frame.css', '/mobile-demo/review.css', '/mobile-demo/review.js', '/mobile-demo/mobile.js', '/mobile-demo/mobile.css', '/mobile-demo/model.js', '/mobile-demo/policy-snapshot.js', '/', '/career'):
+            conn.request('GET', route)
+            response = conn.getresponse()
+            self.assertEqual(response.status, 200, route)
+            self.assertTrue(response.read())
+        conn.close()
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
