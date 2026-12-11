@@ -42,6 +42,9 @@ try{
  await shot('.taste-skill/shots/mobile-empty.png');
  await click('[data-act=import-resume]');await click('[data-act=resume-review]');await submit('#edit-form');
  check('resume import saves synthetic fields',(await data()).resumes.length===1);
+ // Cancel a user-initiated close and verify the restored form is still functional.
+ await click('[data-section=summary]');await ev("document.querySelector('[data-act=sheet-close]').click()");await sleep(60);await ev('MobileMotion.restoreSheet()');await idle();await set('[name=summary]','中断关闭后仍可保存');await submit('#edit-form');check('interrupted close preserves form save handler',(await data()).resumes[0].summary==='中断关闭后仍可保存');
+
  await click('[data-section=summary]');await set('[name=summary]','未保存的修改');await click('[data-act=sheet-close]');await wait("document.querySelector('#confirm').open");await click('#confirm-no');check('discard cancellation retains form',await ev("document.querySelector('[name=summary]').value==='未保存的修改'"));await click('[data-act=sheet-close]');await click('#confirm-yes');check('discard leaves persisted resume unchanged',!(await data()).resumes[0].summary.includes('未保存'));
  await click('[data-section=summary]');await set('[name=summary]','发现问题： 访谈归纳反馈。\n推动结果： 形成验收记录。');await submit('#edit-form');
  await click('[data-mode=preview]');check('preview and editor mutually exclusive',await ev("!!document.querySelector('.resume-paper')&&!document.querySelector('.editor-row')"));check('preview bold title separator',await ev("document.querySelector('.resume-paper b').textContent==='发现问题： '"));await shot('.taste-skill/shots/mobile-resume.png');
@@ -61,7 +64,7 @@ try{
  // Outer-window resize must not change the application viewport or layout.
  let fixedGeometry;
  for(const [w,h] of [[1440,900],[1440,800],[1280,720],[1024,768],[768,1024],[430,932],[402,874],[390,844],[360,800],[320,740]]){
-  await S('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:false});await click('[data-tab=resume]');await click('[data-mode=edit]');
+  await S('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:false});await evTop('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');await click('[data-tab=resume]');await click('[data-mode=edit]');
   check(w+' fixed 402x874 viewport',await ev('innerWidth===402&&innerHeight===874&&document.querySelector("#phone").clientWidth===402&&document.querySelector("#phone").clientHeight===874'));
   await evTop('window.scrollTo(0,0)');
   check(w+' proportional outer scale fits window',await evTop('(()=>{const r=document.querySelector(".device-frame").getBoundingClientRect(),f=document.querySelector("iframe").getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth&&Math.abs(f.width/f.height-402/874)<.001&&f.width<402&&document.querySelector(".device-frame").offsetWidth===422})()'));

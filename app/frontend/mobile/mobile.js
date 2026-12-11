@@ -22,7 +22,7 @@
   function commit(change,message='已保存到本机演示记录'){const next=M.clone(state);change(next);next.savedAt=dateNow();try{M.save(storage,next);state=next;if(message)toast(message);return true;}catch(e){toast(e.message||'浏览器无法保存，请保留当前内容后重试。');return false;}}
   function ask(title,text){const d=$('#confirm');$('#confirm-title').textContent=title;$('#confirm-text').textContent=text;return new Promise(resolve=>{const finish=v=>{d.close();resolve(v)};$('#confirm-no').onclick=()=>finish(false);$('#confirm-yes').onclick=()=>finish(true);d.oncancel=e=>{e.preventDefault();finish(false)};d.showModal();Motion.fade(d,'confirm');$('#confirm-no').focus();});}
   function openSheet(title,html,handler=null,back=null,full=false){sheetDirty=false;sheetHandler=handler;sheetBack=back;$('#sheet-title').textContent=title;$('#sheet-body').innerHTML=html;sheet.classList.toggle('full-sheet',full);Motion.sheetOpen(sheet);sheet.scrollTop=0;$('#sheet-title').setAttribute('tabindex','-1');$('#sheet-title').focus();}
-  function closeSheet(){sheetDirty=false;sheetHandler=null;sheetBack=null;Motion.sheetClose(sheet);}
+  function closeSheet(){Motion.sheetClose(sheet,()=>{sheetDirty=false;sheetHandler=null;sheetBack=null;});}
   let leaving=false;
   async function leaveSheet(){
     if(leaving)return;
